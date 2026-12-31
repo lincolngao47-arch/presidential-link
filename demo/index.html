@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presidential Link · Agent chat demo</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: "Inter", "Avenir Next", system-ui, sans-serif;
+    --ink: #202b25;
+    --muted: #56665d;
+    --paper: #fbfcf8;
+    --rail: #edf1e9;
+    --line: #dce4da;
+    --accent: #174d37;
+    --tint: #e4eee5;
+    --focus: #48856a;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+  button, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, textarea:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  [hidden] { display: none !important; }
+
+  .shell { height: 100dvh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+  .rail {
+    background: var(--rail); border-right: 1px solid var(--line);
+    padding: 24px 16px 20px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 720; letter-spacing: -.025em; }
+  .mark { width: 33px; height: 33px; display: grid; place-items: center; background: var(--accent); color: white; border-radius: 10px; font-size: 12px; }
+  .new { background: none; color: var(--accent); border: 1px solid #acbeb0; border-radius: 10px; padding: 10px 12px; text-align: left; font-weight: 650; }
+  .new:hover { background: #e0eadf; }
+  .rail-heading { padding: 0 9px; margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .people { display: grid; gap: 4px; }
+  .person {
+    display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 9px;
+    width: 100%; background: none; border: 1px solid transparent; border-radius: 10px;
+    color: var(--ink); text-align: left; padding: 8px;
+  }
+  .person[aria-current="true"] { background: #dce9df; border-color: #cadbce; }
+  .person:hover { background: #e1eae0; }
+  .avatar { flex: 0 0 33px; width: 33px; height: 33px; display: grid; place-items: center; border-radius: 10px; font-weight: 720; font-size: 13px; }
+  .lead { background: #d4e5d8; color: #244b36; }
+  .windows { background: #dde4f4; color: #304e7d; }
+  .reviewer { background: #efdfd3; color: #73462c; }
+  .person-name { display: block; font-weight: 680; font-size: 14px; }
+  .device { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+  .demo { margin: auto 8px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+  .desk { display: flex; min-width: 0; flex-direction: column; min-height: 0; }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    min-height: 78px; padding: 14px clamp(18px, 4vw, 46px); border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -.035em; }
+  .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .plain { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 13px; font-weight: 650; }
+  .plain:hover, .plain[aria-pressed="true"] { background: var(--tint); border-color: #c9dbcf; color: var(--accent); }
+  .thread { display: flex; flex: 1; min-height: 0; flex-direction: column; width: min(100%, 820px); margin: 0 auto; padding: 22px clamp(18px, 4vw, 46px) 16px; }
+  .log { display: grid; flex: 1; gap: 19px; align-content: start; overflow: auto; padding: 3px 5px 10px 3px; }
+  .message { display: flex; align-items: flex-start; gap: 11px; }
+  .message .body { min-width: 0; padding-top: 2px; }
+  .message strong { display: block; font-size: 13px; }
+  .message p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 15px; }
+  .message.you { justify-content: flex-end; }
+  .message.you .body { background: var(--tint); border-radius: 13px 13px 4px 13px; padding: 10px 14px; max-width: 85%; }
+  .event { padding: 7px 0 7px 12px; margin-left: 44px; border-left: 2px solid #bdcebf; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .approval { margin-left: 44px; padding: 13px; border: 1px solid #c6d9cc; border-radius: 11px; background: #f1f6ef; }
+  .approval h2 { font-size: 14px; margin: 0; }
+  .approval p { color: var(--muted); font-size: 13px; margin: 5px 0 10px; line-height: 1.45; }
+  .inline { display: flex; gap: 8px; flex-wrap: wrap; }
+  .primary { background: var(--accent); color: white; border: 1px solid var(--accent); border-radius: 9px; padding: 8px 13px; font-size: 13px; font-weight: 690; }
+  .primary:hover { background: #24664c; }
+  .primary:disabled { color: #5f7064; border-color: #dbe5dc; background: #e7eee7; cursor: default; }
+  .composer { flex-shrink: 0; padding-top: 13px; padding-bottom: 8px; }
+  .box { background: white; border: 1px solid #bdcbbf; box-shadow: 0 3px 12px #1838210d; border-radius: 14px; padding: 10px; }
+  textarea { width: 100%; border: 0; background: transparent; color: var(--ink); resize: vertical; min-height: 63px; padding: 8px; border-radius: 5px; }
+  textarea::placeholder { color: #65766b; }
+  .composer-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .composer small { display: block; margin: 8px 2px 0; color: var(--muted); }
+  .left-actions { display: flex; align-items: center; gap: 8px; }
+  .to { color: var(--muted); font-size: 13px; }
+  .mentions { margin: 4px 0; padding: 5px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .empty { margin: 10vh 0; }
+  .empty h2 { font-size: clamp(23px, 4vw, 34px); letter-spacing: -.055em; margin: 0 0 6px; }
+  .empty p { margin: 0; color: var(--muted); line-height: 1.55; }
+  .sr-only { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 680px) {
+    .shell { display: flex; flex-direction: column; }
+    .rail { flex: 0 1 auto; max-height: 38dvh; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px; gap: 9px; }
+    #people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .person { display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 7px 5px; }
+    .person .avatar { width: 26px; height: 26px; flex-basis: 26px; }
+    .person-name { font-size: 12px; }
+    .rail-heading, .demo { margin: 0; }
+    .desk { flex: 1; }
+    .thread { padding-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Agents">
+    <div class="brand"><span class="mark" aria-hidden="true">PL</span> Presidential Link</div>
+    <button type="button" class="new" id="new-chat">＋ New chat</button>
+    <section aria-labelledby="agents-heading">
+      <h2 class="rail-heading" id="agents-heading">Agents</h2>
+      <nav class="people" id="people" aria-label="Agent conversations"></nav>
+    </section>
+    <section id="recent-section" aria-labelledby="recent-heading" hidden>
+      <h2 class="rail-heading" id="recent-heading">Chats</h2>
+      <nav class="people" id="recent" aria-label="Recent chats"></nav>
+    </section>
+    <p class="demo">Demo · replies and actions are simulated</p>
+  </aside>
+  <main class="desk">
+    <header class="top">
+      <div><h1 id="chat-title">Team Lead</h1><span class="device" id="chat-device">Mac mini</span></div>
+      <div class="top-actions">
+        <button type="button" class="plain" id="deferred" hidden></button>
+        <button type="button" class="plain" id="quiet" aria-pressed="false">Do Not Disturb</button>
+      </div>
+    </header>
+    <div class="thread">
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+      <form class="composer" id="composer">
+        <div class="box">
+          <label for="message" class="sr-only">Your message</label>
+          <textarea id="message" rows="2" placeholder="Message Team Lead"></textarea>
+          <div class="mentions" id="mentions" hidden></div>
+          <div class="composer-actions">
+            <div class="left-actions">
+              <button type="button" class="plain" id="mention-toggle" aria-label="Mention an agent" aria-expanded="false">@</button>
+              <span class="to" id="recipient">To Team Lead</span>
+            </div>
+            <button type="submit" class="primary" id="send" disabled>Send</button>
+          </div>
+        </div>
+        <small>Enter to send · Shift+Enter for a new line</small>
+      </form>
+    </div>
+  </main>
+</div>
+<script>
+  const agents = {
+    lead: { name: "Team Lead", device: "Mac mini", initial: "L", handle: "Lead" },
+    windows: { name: "Windows Specialist", device: "RTX workstation", initial: "W", handle: "Windows" },
+    reviewer: { name: "Reviewer", device: "Mac mini", initial: "R", handle: "Reviewer" }
+  };
+  const $ = (id) => document.getElementById(id);
+  const threads = {
+    lead: {
+      quiet: false, draft: "", entries: [
+        { by: "user", text: "Ask Windows to check the build, then have Reviewer look over the result." },
+        { by: "lead", text: "I’ll ask Windows to check the build and send the findings to Reviewer." },
+        { type: "event", text: "Team Lead handed off the build check to Windows Specialist." },
+        { by: "windows", text: "The build passed. I found one label that gets cut off on smaller windows." },
+        { by: "reviewer", text: "I confirmed the clipped label. I can prepare the small fix for you to review." },
+        { type: "approval", by: "reviewer", decision: "" }
+      ]
+    },
+    windows: { quiet: false, draft: "", entries: [] },
+    reviewer: { quiet: false, draft: "", entries: [] }
+  };
+  let active = "lead";
+  let conversation = threads.lead;
+  let fresh = false;
+  let showDeferred = false;
+  const recentRows = new WeakMap();
+
+  function element(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function targets() {
+    const matches = [...$("message").value.matchAll(/(?:^|\s)@(Lead|Windows|Reviewer)\b/gi)];
+    const handles = new Set(matches.map((match) => match[1].toLowerCase()));
+    return Object.keys(agents).filter((name) => handles.has(agents[name].handle.toLowerCase()));
+  }
+
+  function syncComposer() {
+    const selected = targets();
+    const names = selected.length ? selected.map((id) => agents[id].name) : [agents[active].name];
+    $("recipient").textContent = "To " + names.join(", ");
+    $("send").disabled = !$("message").value.trim();
+  }
+
+  function choose(id, next = threads[id], startNew = false) {
+    conversation.draft = $("message").value;
+    active = id;
+    conversation = next;
+    fresh = startNew;
+    showDeferred = false;
+    $("message").value = conversation.draft;
+    $("mentions").hidden = true;
+    $("mention-toggle").setAttribute("aria-expanded", "false");
+    render();
+    $("log").scrollTop = 0;
+    syncComposer();
+    $("message").focus();
+  }
+
+  function avatar(id) {
+    return element("span", "avatar " + id, agents[id].initial);
+  }
+
+  function renderEntry(entry) {
+    if (entry.type === "event") return element("div", "event", entry.text);
+    if (entry.type === "approval") {
+      const card = element("section", "approval");
+      card.append(element("h2", "", "Permission to edit"));
+      const owner = agents[entry.by];
+      card.append(element("p", "", owner.name + " · " + owner.device + " · " +
+        (entry.scope || "Fix the clipped label in an isolated branch.")));
+      if (entry.decision) {
+        card.append(element("strong", "", entry.decision));
+      } else {
+        const actions = element("div", "inline");
+        for (const [caption, result, style] of [
+          ["Allow once", "Approved once", "primary"], ["Skip", "Skipped", "plain"]
+        ]) {
+          const action = element("button", style, caption);
+          action.type = "button";
+          action.addEventListener("click", () => {
+            entry.decision = result;
+            if (result === "Approved once") {
+              conversation.entries.push({ by: entry.by, text: entry.scope
+                ? "The simulated change is ready for review."
+                : "The mock edit is ready for review. The label now wraps on smaller windows." });
+            }
+            render();
+          });
+          actions.append(action);
+        }
+        card.append(actions);
+      }
+      return card;
+    }
+    const user = entry.by === "user";
+    const message = element("article", user ? "message you" : "message");
+    const body = element("div", "body");
+    if (!user) message.append(avatar(entry.by));
+    body.append(element("strong", "", user ? "You" : agents[entry.by].name), element("p", "", entry.text));
+    message.append(body);
+    return message;
+  }
+
+  function render() {
+    const thread = conversation;
+    $("chat-title").textContent = fresh ? "New chat" : thread.title || agents[active].name;
+    $("chat-device").textContent = agents[active].device;
+    $("message").placeholder = "Message " + agents[active].name;
+    $("quiet").setAttribute("aria-pressed", String(thread.quiet));
+
+    for (const button of $("people").children) {
+      button.setAttribute("aria-current", String(threads[button.dataset.agent] === thread));
+    }
+    for (const button of $("recent").children) {
+      button.setAttribute("aria-current", String(recentRows.get(button) === thread));
+    }
+    $("log").replaceChildren();
+    if (fresh || !thread.entries.length) {
+      const empty = element("div", "empty");
+      empty.append(element("h2", "", "What would you like to work on?"),
+        element("p", "", "Send a message, or use @ to bring in a specific agent."));
+      $("log").append(empty);
+    }
+    const entries = fresh ? [] : thread.entries;
+    const pending = entries.filter((entry) => entry.type === "approval" && !entry.decision);
+    $("deferred").hidden = !thread.quiet || !pending.length;
+    $("deferred").textContent = "Needs you later · " + pending.length;
+    $("deferred").setAttribute("aria-expanded", String(showDeferred));
+    for (const entry of entries) {
+      if (thread.quiet && pending.includes(entry)) continue;
+      $("log").append(renderEntry(entry));
+    }
+    if (thread.quiet && showDeferred && pending.length) {
+      for (const entry of pending) $("log").append(renderEntry(entry));
+    }
+  }
+
+  for (const [id, agent] of Object.entries(agents)) {
+    const person = element("button", "person");
+    person.type = "button";
+    person.dataset.agent = id;
+    const copy = element("span");
+    copy.append(element("span", "person-name", agent.name), element("span", "device", agent.device));
+    person.append(avatar(id), copy);
+    person.addEventListener("click", () => choose(id));
+    $("people").append(person);
+
+    const mention = element("button", "plain", "@" + agent.handle);
+    mention.type = "button";
+    mention.addEventListener("click", () => {
+      const input = $("message");
+      const offset = input.selectionStart;
+      const prefix = input.value.slice(0, offset);
+      const suffix = input.value.slice(input.selectionEnd);
+      const replacement = prefix.replace(/(^|\s)@[\w-]*$/, "$1");
+      const value = replacement + (replacement && !/\s$/.test(replacement) ? " " : "") + "@" + agent.handle + " ";
+      input.value = value + suffix;
+      input.setSelectionRange(value.length, value.length);
+      $("mentions").hidden = true;
+      $("mention-toggle").setAttribute("aria-expanded", "false");
+      syncComposer();
+      input.focus();
+    });
+    $("mentions").append(mention);
+  }
+
+  $("new-chat").addEventListener("click", () => choose("lead", { quiet: false, draft: "", entries: [] }, true));
+  $("quiet").addEventListener("click", () => {
+    conversation.quiet = !conversation.quiet;
+    showDeferred = false;
+    render();
+  });
+  $("deferred").addEventListener("click", () => {
+    showDeferred = !showDeferred;
+    render();
+    if (showDeferred) $("log").lastElementChild?.scrollIntoView({ block: "nearest" });
+  });
+  $("mention-toggle").addEventListener("click", () => {
+    $("mentions").hidden = !$("mentions").hidden;
+    $("mention-toggle").setAttribute("aria-expanded", String(!$("mentions").hidden));
+  });
+  $("message").addEventListener("input", () => {
+    const typingMention = /(?:^|\s)@[\w-]*$/.test($("message").value.slice(0, $("message").selectionStart));
+    $("mentions").hidden = !typingMention;
+    $("mention-toggle").setAttribute("aria-expanded", String(typingMention));
+    syncComposer();
+  });
+  $("message").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      $("composer").requestSubmit();
+    }
+  });
+  $("composer").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = $("message").value.trim();
+    if (!text) return;
+    const mentioned = targets();
+    const thread = conversation;
+    if (fresh) {
+      thread.title = text.split("\n")[0].slice(0, 34);
+      const recent = element("button", "plain", thread.title);
+      recent.type = "button";
+      recentRows.set(recent, thread);
+      recent.addEventListener("click", () => choose("lead", thread));
+      $("recent").prepend(recent);
+      $("recent-section").hidden = false;
+    }
+    fresh = false;
+    thread.entries.push({ by: "user", text });
+    let recipients = mentioned.length ? mentioned : [active];
+    if (!mentioned.length && active === "lead" && /windows|build/i.test(text)) recipients = ["windows"];
+    for (const id of recipients) {
+      if (id !== active) thread.entries.push({ type: "event", text: "Sent to " + agents[id].name + "." });
+      const editing = /\b(edit|change|fix|implement|update)\b/i.test(text);
+      const answer = editing
+        ? "I can prepare that change. Review its scope before I start."
+        : id === "windows"
+          ? "The sample build passed. I’d check the layout at the smallest window size next."
+          : id === "reviewer"
+            ? "I reviewed the sample result. The next step is to verify it at the smallest window size."
+            : "I can help with that. Mention Windows for build checks or Reviewer for a second look.";
+      thread.entries.push({ by: id, text: answer });
+      if (editing) thread.entries.push({
+        type: "approval", by: id, decision: "",
+        scope: "Prepare an isolated edit for “" + text.slice(0, 150) + "”."
+      });
+    }
+    $("message").value = "";
+    thread.draft = "";
+    $("mentions").hidden = true;
+    $("mention-toggle").setAttribute("aria-expanded", "false");
+    render();
+    syncComposer();
+    $("log").scrollTop = $("log").scrollHeight;
+  });
+
+  render();
+  syncComposer();
+</script>
+</body>
+</html>

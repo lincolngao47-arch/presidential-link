@@ -1,0 +1,16 @@
+.venv/
+.venv-clean/
+.runtime/
+.tools/
+.ruff_cache/
+*.spec
+.worktrees/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.DS_Store
+.local-state/
+*.log
+

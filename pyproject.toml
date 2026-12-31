@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "presidential-link"
+version = "0.7.8"
+description = "Self-hosted cross-device remote workspace and AI coding-agent team room for macOS and Windows"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+  "PySide6-Essentials>=6.8,<7", "aiohttp>=3.11,<4", "aiortc>=1.10,<2",
+  "mss>=10,<11", "pynput>=1.8,<2", "psutil>=6,<8",
+  "cryptography>=44", "Pillow>=11", "pyte>=0.8,<1", "pyperclip>=1.9,<2",
+  "pywinpty>=2.0; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.25", "ruff>=0.9"]
+packaging = ["pyinstaller>=6"]
+
+[project.scripts]
+presidential-link = "presidential_link.app:main"
+presidential-link-agent = "presidential_link.agent:main"
+
+[tool.setuptools.packages.find]
+include = ["presidential_link*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
